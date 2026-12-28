@@ -785,7 +785,7 @@ function goLocal(){local=true;if(!dl)noDl();const o=LS.get('cadence-data')||{};f
 function noDl(){$('bics').hidden=true;$('rnote').textContent='Quand L’instant est ouverte, elle te prévient à l’écran avec un son.'}
 async function boot(){if(!self.claude?.use){
  dl={save:async({filename,data})=>{const f=new File([data],filename,{type:filename.endsWith('ics')?'text/calendar':'application/json'});if(navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')throw{code:'declined'}}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}};
- $('bexp').hidden=false;navigator.storage?.persist?.().catch(()=>{});navigator.serviceWorker?.register('sw.js').catch(()=>{});return goLocal()}
+ $('bexp').hidden=false;navigator.storage?.persist?.().catch(()=>{});self.wUpd?.();return goLocal()}
  const slow=setTimeout(()=>status('Connexion lente…'),10000);
  claude.use('downloads').then(d=>{dl=d;$('bexp').hidden=!d;if(!d)noDl()}).catch(()=>{});
  let db=null,id=null;try{const[a,u]=await Promise.all([claude.use('db'),claude.use('user')]);db=a;id=await u?.id()}catch{}
@@ -870,6 +870,12 @@ const wQ=new Map();let wT=0,wR=null;async function wF(){clearTimeout(wT);wT=0;if
 wOk=false;self.wInit=async()=>{try{const db=await wDb(),[k,v]=await new Promise((ok,no)=>{const o=db.transaction('w').objectStore('w'),a=o.getAllKeys(),b=o.getAll();b.onsuccess=()=>ok([a.result,b.result]);b.onerror=()=>no(b.error)});db.close();k.forEach((i,n)=>{const o=norm(v[n]);if(o)WM.set(i,o)});
   const old=[...X].filter(([,o])=>o.k==='w');if(old.length){await wTx(old.filter(([i])=>!WM.has(i)));for(const[i,o]of old){if(!WM.has(i))WM.set(i,o);X.delete(i)}LS.set('cadence-data',Object.fromEntries(X))}
   wSv=(i,o)=>{wQ.set(i,o);clearTimeout(wT);wT=setTimeout(()=>wF().catch(()=>{}),60)}}catch(e){console.error(e)}wOk=true;if(view==='accueil')render()};
+
+/* ---------- mises à jour : l'app se recharge seule, jamais pendant une saisie ---------- */
+self.wUpd=()=>{const sw=navigator.serviceWorker;if(!sw)return;let had=!!sw.controller,due=false,reg=null,at=0;const busyUI=()=>{const a=document.activeElement;return document.querySelector('dialog[open]')||(wo&&$('w').value.trim())||(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value)||a?.isContentEditable};
+ const go=async()=>{if(!due||busyUI())return;due=false;try{await wF()}catch{return}location.reload()},look=()=>{if(reg&&Date.now()-at>30000){at=Date.now();reg.update().catch(()=>{})}};
+ sw.addEventListener('controllerchange',()=>{if(!had){had=true;return}due=true;go()});sw.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r;look()}).catch(()=>{});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){look();go()}});setInterval(()=>{if(!document.hidden)go()},5000);setInterval(()=>{if(!document.hidden)look()},600000)};
 
 route();wcount();boot();hot?.ready?hot.ready(start):start(hot?.data);
 }
