@@ -309,7 +309,7 @@ const hist=[];let undoL=null,tt=0;
 const showU=()=>$('un').hidden=!hist.length;
 function toast(s,u){undoL=u||null;const t=$('toast');t.firstElementChild.textContent=s;t.lastElementChild.hidden=!u;$('tcp').hidden=true;([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(t);t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?5000:4500)}
 /* change plusieurs éléments d'un coup, avec annulation */
-function change(list,msg){const prev=list.map(([id])=>[id,X.get(id)||null]);if(!list.length){if(msg)toast(msg);return}hist.push(prev);if(hist.length>40)hist.shift();showU();list.forEach(([id,o])=>put(id,o));if(msg)toast(msg,prev);render()}
+function change(list,msg){const prev=list.map(([id])=>[id,X.get(id)||null]);if(!list.length){if(msg)toast(msg);render();return}hist.push(prev);if(hist.length>40)hist.shift();showU();list.forEach(([id,o])=>put(id,o));if(msg)toast(msg,prev);render()}
 
 /* ---------- saisie en langage naturel ---------- */
 const flat=s=>[...s].map(c=>{const b=c.normalize('NFD')[0].toLowerCase();return c==='’'?"'":b.length===c.length?b:c}).join('');
@@ -509,7 +509,9 @@ function drawTb(){const h=S().em.map((e,i)=>`<button type="button" class="sec e"
 function wcount(){const L=parseDay($('w').value),a=L.filter(x=>x.sc).length,b=L.length-a;$('wc').textContent=L.length?pl(a,'ligne')+' de planning, '+pl(b,'to-do'):'Une ligne par chose à faire, l’heure devant.';const w=$('w');const q=$('edw').scrollTop;w.style.height='auto';w.style.height=Math.max(340,w.scrollHeight)+'px';$('edw').scrollTop=q;if(wo)LS.set('cadence-draft',w.value.trim()?{...wo,v:w.value}:null)}
 $('w').addEventListener('input',wcount);$('tb').addEventListener('pointerdown',e=>e.preventDefault());
 function endW(){wo=null;$('w').value='';LS.set('cadence-draft',null)}
-$('wr').addEventListener('submit',e=>{e.preventDefault();if(!ready)return;if(!parseDay($('w').value).length&&!wo.base.length)return toast('Écris au moins une ligne.');const o=wo,v=$('w').value;endW();cd=o.d;went='';saveDay(o.d,v,o.base)});
+$('wr').addEventListener('submit',e=>{e.preventDefault();if(!ready)return;if(!parseDay($('w').value).length&&!wo?.base.length)return toast('Écris au moins une ligne.');const o=wo||{d:cd,base:[]},v=$('w').value;
+ /* le texte et le brouillon ne partent qu'une fois l'enregistrement réussi */
+ try{wo=null;cd=o.d;went='';saveDay(o.d,v,o.base);endW()}catch(x){wo=o;$('w').value=v;wcount();render();toast('Pas enregistré. Ton texte est toujours là, réessaie.');console.error(x)}});
 for(const f of['gf','sf','mf'])$(f).addEventListener('submit',e=>e.preventDefault());
 $('lf0').addEventListener('submit',e=>{e.preventDefault();const v=$('li').value.trim();if(!v||!ready)return;const l=parseDay('to-do\n'+v)[0];if(!l)return;const n=dayOf(cd);change([[uid(),{k:'t',...l,ord:n.sch.length+n.todo.length+1,on:l.done?today():'',notes:'',proj:'',date:cd,rep:'',ts:Date.now()}]]);$('li').value=''});
 /* ajout rapide à la journée affichée */
