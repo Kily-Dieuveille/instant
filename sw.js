@@ -1,4 +1,4 @@
-const C='instant-22',F=['./','manifest.json','apocalypse.json','icone-180.png','icone-512.png'];
+const C='instant-23',F=['./','manifest.json','apocalypse.json','icone-180.png','icone-512.png'];
 addEventListener('install',e=>{skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))))});
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 /* notifications : le texte arrive chiffré, seul ce téléphone sait le lire */

@@ -1023,8 +1023,8 @@ const bLeft=l=>{const r=l.filter(v=>!bOk(v));return r.length===l.length?l:bG(r)[
 function bSub(h){const t=today();if(h.log[t])return hSub(h);if(t<B0)return'Le programme commence lundi 4 janvier';const P=bDay(t);return P.length?P.length>1||P[0].length>3?'Révision : '+bN(P.flat()):bN(P[0]):hSub(h)}
 
 /* ---------- correction : aligne ce qui est écrit sur le texte, mot à mot et signe à signe ---------- */
-/* ne comptent pas comme des fautes : type d'apostrophe et d'espace, espace avant : ; ! ?, accent sur une majuscule, oe pour œ, ... pour …, numéros de versets */
-const bNo=s=>s.normalize('NFC').replace(/[’‘ʼ`´]/g,"'").replace(/…/g,'...').replace(/œ/g,'oe').replace(/Œ/g,'Oe').replace(/[‐‑]/g,'-').replace(/\p{Lu}/gu,c=>c.normalize('NFD')[0]);
+/* ne comptent pas comme des fautes : type d'apostrophe et d'espace, espace avant : ; ! ?, oe pour œ, ... pour …, numéros de versets */
+const bNo=s=>s.normalize('NFC').replace(/[’‘ʼ`´]/g,"'").replace(/…/g,'...').replace(/œ/g,'oe').replace(/Œ/g,'Oe').replace(/[‐‑]/g,'-');
 const bTk=s=>[...s.normalize('NFC').matchAll(/\p{L}+['’‘ʼ`´]?|\.{3}|[^\s\p{L}\d]/gu)].map(m=>({r:m[0],n:bNo(m[0]),w:/^\p{L}/u.test(m[0]),i:m.index}));
 const bAc=s=>s.normalize('NFD').replace(/\p{M}/gu,'');
 function bLev(a,b){let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q}return p[b.length]}
@@ -1034,9 +1034,7 @@ function bAl(C,Y){const n=C.length,m=Y.length,W=m+1,dir=new Uint8Array((n+1)*W),
  let p=new Int32Array(W);for(let j=1;j<=m;j++){p[j]=p[j-1]+gap(Y[j-1]);dir[j]=2}
  for(let i=1;i<=n;i++){const q=new Int32Array(W),g=gap(C[i-1]);q[0]=p[0]+g;dir[i*W]=1;for(let j=1;j<=m;j++){const s=p[j-1]+sub(C[i-1],Y[j-1],i-1,j-1),u=p[j]+g,l=q[j-1]+gap(Y[j-1]),b=Math.min(s,u,l);q[j]=b;dir[i*W+j]=b===s?0:b===l?2:1}p=q}
  const O=[];for(let i=n,j=m;i||j;){const d=dir[i*W+j];if(d===0){i--;j--;O.push([C[i],Y[j]])}else if(d===1)O.push([C[--i],null]);else O.push([null,Y[--j]])}return{O:O.reverse(),cost:p[m]}}
-function bCo(L,txt){const Y=bTk(txt.replace(/\d+[.):]?/g,' ')),run=alt=>{const C=L.flatMap((v,k)=>{const s=alt.has(v)?BT.v[v]:bT(v);return bTk(s).map((t,i,a)=>({...t,k,sp:i&&a[i-1].i+a[i-1].r.length<t.i?' ':''}))});return bAl(C,Y)};
- /* quatre versets d'Ap 1 à 6 varient d'une édition à l'autre : les deux écritures sont acceptées */
- const alt=new Set();let R=run(alt);for(const v of L)if(BT.v[v]&&R.cost){alt.add(v);const r=run(alt);if(r.cost<R.cost)R=r;else alt.delete(v)}
+function bCo(L,txt){const Y=bTk(txt.replace(/\d+[.):]?/g,' ')),C=L.flatMap((v,k)=>bTk(bT(v)).map((t,i,a)=>({...t,k,sp:i&&a[i-1].i+a[i-1].r.length<t.i?' ':''}))),R=bAl(C,Y);
  const V=L.map(v=>({v,o:[],e:0,n:0,g:0})),N={};let k=0;const ad=(x,t,c=1)=>{x.e+=c;N[t]=(N[t]||0)+c};
  for(const[c,y]of R.O){if(c)k=c.k;V[k].o.push([c,y]);if(c){V[k].n++;if(!y)V[k].g++}}
  for(const x of V){x.all=x.g===x.n;if(x.all)ad(x,'v');let h='',ins='';const fl=()=>{if(ins){h+=(ins[0]===' '?' ':'')+'<ins>'+esc(ins.trimStart())+'</ins>';ins=''}};
